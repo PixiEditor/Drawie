@@ -192,7 +192,7 @@ public class EditableVectorPath
         currentSubShapePoints.Add(new ShapePoint(to, atIndex + 1, new Verb()));
     }
 
-    public SubShape GetSubShapeContainingIndex(int index)
+    public SubShape? GetSubShapeContainingIndex(int index)
     {
         int currentIndex = 0;
         foreach (var subShape in subShapes)
