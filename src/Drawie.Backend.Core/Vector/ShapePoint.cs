@@ -79,6 +79,12 @@ public class Verb
     
     public Verb(PathVerb verb, VecF from, VecF to, VecF? controlPoint1, VecF? controlPoint2, float conicWeight)
     {
+        if (verb == PathVerb.Quad)
+        {
+            verb = PathVerb.Conic;
+            conicWeight = 1f;
+        }
+
         VerbType = verb;
         From = from;
         To = to;
@@ -89,6 +95,12 @@ public class Verb
     
     public Verb((PathVerb verb, VecF[] points, float conicWeight) verbData)
     {
+        if (verbData.verb == PathVerb.Quad)
+        {
+            verbData.verb = PathVerb.Conic;
+            verbData.conicWeight = 1f;
+        }
+
         VerbType = verbData.verb;
         From = verbData.points[0];
         To = GetPointFromVerb(verbData);
