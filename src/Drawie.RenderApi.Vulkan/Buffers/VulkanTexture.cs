@@ -15,9 +15,7 @@ public class VulkanTexture : IDisposable, IVkTexture
     private Vk Vk { get; }
     private Device LogicalDevice { get; }
     private PhysicalDevice PhysicalDevice { get; }
-
     private CommandPool CommandPool { get; }
-
     private Queue GraphicsQueue { get; }
     public uint QueueFamily { get; } = 0;
     public uint ImageFormat { get; private set; }
@@ -63,7 +61,7 @@ public class VulkanTexture : IDisposable, IVkTexture
         QueueFamily = queueFamily;
         ImageFormat = (uint)ToVkFormat(desc.Format);
         Tiling = (uint)ImageTiling.Optimal;
-        UsageFlags = (uint)(ImageUsageFlags.SampledBit | ImageUsageFlags.TransferSrcBit |
+        UsageFlags = (uint)(ImageUsageFlags.SampledBit | ImageUsageFlags.TransferSrcBit | ImageUsageFlags.InputAttachmentBit |
                             ImageUsageFlags.TransferDstBit | ImageUsageFlags.ColorAttachmentBit);
         Width = (uint)desc.Width;
         Height = (uint)desc.Height;
@@ -79,7 +77,8 @@ public class VulkanTexture : IDisposable, IVkTexture
             ToVkFormat(desc.Format),
             ImageUsageFlags.SampledBit |
             ImageUsageFlags.TransferSrcBit |
-            ImageUsageFlags.TransferDstBit |
+            ImageUsageFlags.TransferDstBit | 
+            ImageUsageFlags.InputAttachmentBit |
             ImageUsageFlags.ColorAttachmentBit,
             ImageAspectFlags.ColorBit, FormatExtensions.ToSampleFlags(desc.Samples));
 

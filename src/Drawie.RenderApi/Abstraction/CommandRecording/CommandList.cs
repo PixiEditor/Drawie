@@ -32,6 +32,7 @@ public abstract class CommandList : ICommandList
         instructions.Clear();
     }
 
+
     public abstract void BeginRenderPass(IRenderTarget fb);
     public abstract void SetPipeline(IPipeline pipeline);
     public abstract void SetBuffers(IBufferGroup bufferGroup);

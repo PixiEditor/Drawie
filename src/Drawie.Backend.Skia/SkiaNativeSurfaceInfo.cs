@@ -1,21 +1,21 @@
 using Drawie.Backend.Core.Surfaces;
+using Drawie.Skia.Implementations;
 using SkiaSharp;
 
 namespace Drawie.Skia;
 
 public class SkiaNativeSurfaceInfo : INativeSurfaceInfo
 {
-    public GRVkImageInfo? VkImageInfo { get; }
+    public SkiaVulkanTextureInfo VkImageInfo { get; }
     public GRGlFramebufferInfo? GlFramebufferInfo { get; }
     public GRGlTextureInfo? GlTextureInfo { get; }
 
     private GRBackendTexture texture;
     private GRBackendRenderTarget target;
 
-    public SkiaNativeSurfaceInfo(GRBackendRenderTarget target, GRVkImageInfo imageInfo)
+    public SkiaNativeSurfaceInfo(SkiaVulkanTextureInfo vulkanTextureInfo)
     {
-        this.target = target;
-        VkImageInfo = imageInfo;
+        VkImageInfo = vulkanTextureInfo;
     }
 
     public SkiaNativeSurfaceInfo(GRBackendRenderTarget backendRenderTarget, GRGlFramebufferInfo grGlFramebufferInfo)
@@ -31,5 +31,5 @@ public class SkiaNativeSurfaceInfo : INativeSurfaceInfo
     }
 
 
-    public ulong SurfaceId => VkImageInfo?.Image ?? target?.GetGlFramebufferInfo().FramebufferObjectId ?? GlTextureInfo.Value.Id;
+    public ulong SurfaceId => VkImageInfo?.ImageHandle ?? target?.GetGlFramebufferInfo().FramebufferObjectId ?? GlTextureInfo.Value.Id;
 }

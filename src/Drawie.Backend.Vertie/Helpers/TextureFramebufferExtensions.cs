@@ -143,8 +143,16 @@ public static class TextureFramebufferExtensions
         }
 
         var recordedRenderPass = cmdList.EndRenderPass(fb);
-
+        
         device.Submit(recordedRenderPass);
+
+        var restoreCmdList = device.CreateCommandList();
+        foreach (var preparedTexture in preparedTextures)
+        {
+            restoreCmdList.RestoreTexture(preparedTexture.Value);
+        }
+        
+        device.Submit(restoreCmdList.EndRenderPass());
 
         DrawingBackendApi.Current.ResetContext();
     }

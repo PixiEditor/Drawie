@@ -165,7 +165,7 @@ public class Texture : IDisposable, ICloneable, IPixelsMap, INativeSurfaceInfo, 
 
         Texture texture = new Texture(image.Size);
         texture.DrawingSurface.Canvas.DrawImage(image, 0, 0);
-
+        
         return texture;
     }
 

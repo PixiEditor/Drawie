@@ -1,4 +1,5 @@
 ﻿using System.Numerics;
+using Drawie.Backend.Core.Bridge;
 using Drawie.Backend.Core.ColorsImpl;
 using Drawie.Backend.Core.Surfaces.PaintImpl;
 using Drawie.Backend.Vertie.Core;
@@ -10,7 +11,9 @@ using Drawie.Layer.UI.MiniUi.Controls;
 using Drawie.Numerics;
 using DrawiEngine;
 using ImGuiNET;
+using Silk.NET.OpenGL;
 using Label = Drawie.Layer.UI.MiniUi.Controls.Label;
+using Texture = Drawie.Backend.Core.Texture;
 
 namespace Drawie2Sample;
 

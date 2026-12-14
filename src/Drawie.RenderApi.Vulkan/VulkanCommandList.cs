@@ -124,7 +124,7 @@ internal sealed class VulkanCommandList : CommandList, IDisposable
     {
         var target = context.ManagedTextures[preparedTextureValue.Handle];
         if(target is not VulkanTexture vkTex) throw new ArgumentException("Only VulkanTexture's are valid");
-        vkTex.MakeReadOnly(commandBuffer);
+        vkTex.MakeWriteable(commandBuffer);
     }
 
     private unsafe void UpdateUniformDescriptor(UniformBuffer buffer, ulong size, PreparedTexture texture, ISampler sampler)
@@ -227,10 +227,12 @@ internal sealed class VulkanCommandList : CommandList, IDisposable
 
     public override RecordedRenderPass EndRenderPass()
     {
-        EnsureRecording();
 
         //context.DynamicRendering.CmdEndRendering(commandBuffer);
-        context.Api!.CmdEndRenderPass(commandBuffer);
+        if (recording)
+        {
+            context.Api!.CmdEndRenderPass(commandBuffer);
+        }
 
         EndCommandBuffer(commandBuffer);
 
@@ -541,10 +543,7 @@ internal sealed class VulkanCommandList : CommandList, IDisposable
 
         // Y is flipped at blit level
         region.DstOffsets[0] = new Offset3D(0, (int)destination.Height, 0);
-        region.DstOffsets[1] = new Offset3D(
-            (int)destination.Width,
-            0,
-            1);
+        region.DstOffsets[1] = new Offset3D((int)destination.Width, 0, 1);
 
         context.Api!.CmdBlitImage(
             commandBuffer,

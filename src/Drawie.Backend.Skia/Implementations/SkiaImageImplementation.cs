@@ -58,7 +58,7 @@ namespace Drawie.Skia.Implementations
             return new Image(AddManagedInstance(snapshot));
         }
         
-        internal SKImage? SnapshotToOwnedTexture(
+        /*internal SKImage? SnapshotToOwnedTexture(
             SKSurface source,
             uint textureId,
             int width,
@@ -100,9 +100,9 @@ namespace Drawie.Skia.Implementations
                 (GRSurfaceOrigin)origin,
                 SKColorType.Rgba8888,
                 SKAlphaType.Premul);
-        }
+        }*/
         
-        internal SKImage? CreateFromFramebuffer(SkiaNativeSurfaceInfo skiaNativeSurfaceInfo, VecI size, SurfaceOrigin surfaceOrigin, out ITexture fbInfo)
+        /*internal SKImage? CreateFromFramebuffer(SkiaNativeSurfaceInfo skiaNativeSurfaceInfo, VecI size, SurfaceOrigin surfaceOrigin, out ITexture fbInfo)
         {
             if (skiaNativeSurfaceInfo.VkImageInfo != null)
             {
@@ -132,15 +132,15 @@ namespace Drawie.Skia.Implementations
             }
 
             throw new ArgumentException("Unsupported texture type.");
-        }
+        }*/
 
         public Image? FromEncodedData(byte[] dataBytes)
         {
-            SKImage img = SKImage.FromEncodedData(dataBytes);
+            using SKImage img = SKImage.FromEncodedData(dataBytes);
             if (img is null)
                 return null;
 
-            return new Image(AddManagedInstance(img));
+            return new Image(AddManagedInstance(img.ToTextureImage(_surfaceImplementation.ActiveRecorder)));
         }
 
         public void DisposeImage(Image image)
@@ -153,10 +153,10 @@ namespace Drawie.Skia.Implementations
 
         public Image? FromEncodedData(string path)
         {
-            var nativeImg = SKImage.FromEncodedData(path);
+            using var nativeImg = SKImage.FromEncodedData(path);
             if (nativeImg is null)
                 return null;
-            return new Image(AddManagedInstance(nativeImg));
+            return new Image(AddManagedInstance(nativeImg.ToTextureImage(_surfaceImplementation.ActiveRecorder)));
         }
 
         public Image? FromPixelCopy(ImageInfo info, byte[] pixels)

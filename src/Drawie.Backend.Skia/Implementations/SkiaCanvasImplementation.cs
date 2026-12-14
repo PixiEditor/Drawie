@@ -18,7 +18,7 @@ namespace Drawie.Skia.Implementations
     public sealed class SkiaCanvasImplementation : SkObjectImplementation<SKCanvas>, ICanvasImplementation
     {
         private readonly SkObjectImplementation<SKPaint> _paintImpl;
-        private SkObjectImplementation<SKSurface> _surfaceImpl;
+        private SkiaSurfaceImplementation _surfaceImpl;
         private readonly SkObjectImplementation<SKImage> _imageImpl;
         private readonly SkObjectImplementation<SKBitmap> _bitmapImpl;
         private readonly SkObjectImplementation<SKPath> _pathImpl;
@@ -73,7 +73,10 @@ namespace Drawie.Skia.Implementations
         public void DrawImage(IntPtr objPtr, Image image, float x, float y)
         {
             var canvas = this[objPtr];
-            canvas.DrawImage(_imageImpl[image.ObjectPointer], x, y);
+            var img = _imageImpl[image.ObjectPointer];
+            var targetImg = img;
+            
+            canvas.DrawImage(targetImg, x, y, SKSamplingOptions.Default);
         }
 
         public void DrawImage(IntPtr objPtr, Image image, float x, float y, SamplingOptions samplingOptions)

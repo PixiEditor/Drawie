@@ -23,29 +23,44 @@ namespace Drawie.Skia.Implementations
 
         private HashSet<ulong> nativeSurfacesToDispose = new HashSet<ulong>();
 
-        internal GRContext? GrContext { get; set; }
+        internal SKGraphiteRecorder ActiveRecorder { get; private set; }
+
+        internal SKGraphiteContext? GrContext
+        {
+            get;
+            set
+            {
+                field = value;
+                ActiveRecorder?.Dispose();
+                ActiveRecorder = GrContext.CreateRecorder();
+            }
+        }
         internal IGraphicsDevice GraphicsDevice { get; set; }
 
         private readonly SurfaceOrigin defaultSurfaceOrigin;
 
-        public SkiaSurfaceImplementation(SkiaDrawingBackend backendApi, GRContext context, SurfaceOrigin surfaceOrigin,
+        public SkiaSurfaceImplementation(SkiaDrawingBackend backendApi, SurfaceOrigin surfaceOrigin,
             SkiaPixmapImplementation pixmapImplementation,
             SkiaCanvasImplementation canvasImplementation, SkiaPaintImplementation paintImplementation)
         {
             _pixmapImplementation = pixmapImplementation;
             _canvasImplementation = canvasImplementation;
             _paintImplementation = paintImplementation;
-            GrContext = context;
             defaultSurfaceOrigin = surfaceOrigin;
+            backendApi.BeforeFlush += () =>
+            {
+                using var snap = ActiveRecorder.Snap();
+                GrContext.InsertRecording(snap);
+            };
             backendApi.AfterFlush += () =>
             {
                 foreach (var toDispose in nativeSurfacesToDispose)
                 {
                     GraphicsDevice.DisposeTexture(toDispose);
                 }
-                
+
                 nativeSurfacesToDispose.Clear();
-            };  
+            };
         }
 
         public Pixmap PeekPixels(DrawingSurface drawingSurface)
@@ -96,7 +111,7 @@ namespace Drawie.Skia.Implementations
                 using var image = SKImage.FromPixelCopy(imageInfo, pixels, rowBytes);
 
                 var canvas = skSurface.Canvas;
-                canvas.DrawImage(image, new SKPoint(0, 0));
+                canvas.DrawImage(image, new SKPoint(0, 0), SKSamplingOptions.Default);
 
                 return skSurface;
             }
@@ -151,7 +166,7 @@ namespace Drawie.Skia.Implementations
             {
                 return SKSurface.Create(info);
             }
-
+            
             if (externallyAccessible)
             {
                 if (GraphicsDevice == null)
@@ -172,8 +187,8 @@ namespace Drawie.Skia.Implementations
                 nativeSurfaceInfos[surface] = framebufferInfo;
                 return surface;
             }
-
-            return SKSurface.Create(GrContext, false, info);
+            
+            return SKSurface.Create(ActiveRecorder, info);
         }
 
         internal SKSurface? CreateFromNativeTexture(ITexture renderTexture, VecI size, SurfaceOrigin surfaceOrigin,
@@ -182,29 +197,29 @@ namespace Drawie.Skia.Implementations
         {
             if (renderTexture is IVkTexture texture)
             {
-                var imageInfo = new GRVkImageInfo()
+                var imgTexInfo = new SKGraphiteVkTextureInfo()
                 {
-                    CurrentQueueFamily = texture.QueueFamily,
-                    Format = texture.ImageFormat,
-                    Image = texture.ImageHandle,
-                    ImageLayout = texture.Layout,
-                    ImageTiling = texture.Tiling,
+                    Format = (int)texture.ImageFormat,
+                    ImageTiling = (int)texture.Tiling,
                     ImageUsageFlags = texture.UsageFlags,
-                    LevelCount = 1,
                     SampleCount = 1,
-                    Protected = false,
-                    SharingMode = texture.TargetSharingMode,
+                    SharingMode = (int)texture.TargetSharingMode,
+                    Mipmapped = false,
+                    AspectMask = 1,
                 };
 
-                var backendRenderTarget = new GRBackendRenderTarget(size.X, size.Y, imageInfo);
-                var surface = SKSurface.Create(GrContext, backendRenderTarget, (GRSurfaceOrigin)surfaceOrigin,
-                    SKColorType.Rgba8888, new SKSurfaceProperties(SKPixelGeometry.RgbHorizontal));
+                SkiaVulkanTextureInfo texInfo = new SkiaVulkanTextureInfo(imgTexInfo, texture.ImageHandle,
+                    texture.Layout, texture.QueueFamily);
 
-                fbInfo = new SkiaNativeSurfaceInfo(backendRenderTarget, imageInfo);
+                var backendTex = SKGraphiteBackendTexture.CreateVulkan(size.X, size.Y, imgTexInfo, (int)texture.Layout, texture.QueueFamily, (IntPtr)texture.ImageHandle);
+
+                var surface = SKSurface.Create(ActiveRecorder, backendTex, SKColorType.Rgba8888);
+
+                fbInfo = new SkiaNativeSurfaceInfo(texInfo);
                 return surface;
             }
 
-            if (renderTexture is IWebGlTexture or IOpenGlTexture)
+            /*if (renderTexture is IWebGlTexture or IOpenGlTexture)
             {
                 uint textureId = renderTexture switch
                 {
@@ -221,8 +236,7 @@ namespace Drawie.Skia.Implementations
                     var info = new GRGlTextureInfo(OpenGlTexture2D, textureId, RGBA8);
                     var backendRenderTarget = new GRBackendTexture(size.X, size.Y, false, info);
 
-                    surface = SKSurface.Create(GrContext, backendRenderTarget, (GRSurfaceOrigin)surfaceOrigin,
-                        SKColorType.Rgba8888);
+                    surface = SKSurface.Create(GrContext, backendRenderTarget, (GRSurfaceOrigin)surfaceOrigin, SKColorType.Rgba8888);
                     fbInfo = new SkiaNativeSurfaceInfo(backendRenderTarget, info);
                 }
                 else
@@ -232,14 +246,13 @@ namespace Drawie.Skia.Implementations
                     GRBackendRenderTarget backendRenderTarget = new GRBackendRenderTarget(size.X, size.Y, 1, 0,
                         grGlFramebufferInfo);
 
-                    surface = SKSurface.Create(GrContext, backendRenderTarget, (GRSurfaceOrigin)surfaceOrigin,
-                        SKColorType.Rgba8888);
+                    surface = SKSurface.Create(GrContext, backendRenderTarget, (GRSurfaceOrigin)surfaceOrigin, SKColorType.Rgba8888);
 
                     fbInfo = new SkiaNativeSurfaceInfo(backendRenderTarget, grGlFramebufferInfo);
                 }
 
                 return surface;
-            }
+            }*/
 
             throw new ArgumentException("Unsupported texture type.");
         }
@@ -288,7 +301,8 @@ namespace Drawie.Skia.Implementations
 
         public void Flush(DrawingSurface drawingSurface)
         {
-            this[drawingSurface.ObjectPointer].Flush(true, true);
+            DrawingBackendApi.Current.Flush();
+            //this[drawingSurface.ObjectPointer].Flush(true, true);
         }
 
         public DrawingSurface? FromNative(object native)
@@ -333,7 +347,7 @@ namespace Drawie.Skia.Implementations
             {
                 return null;
             }
-            
+
             surface.Canvas.DrawImage(snapshot, 0, 0, SKSamplingOptions.Default);
             UpdateManagedInstance(objectPointer, surface);
             surface.Canvas.Flush();

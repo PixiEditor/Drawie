@@ -357,7 +357,7 @@ namespace Drawie.Backend.Core.Surfaces
 
         public void Flush()
         {
-            DrawingBackendApi.Current.CanvasImplementation.Flush(ObjectPointer);
+            DrawingBackendApi.Current.Flush();
         }
 
         public void SetMatrix(Matrix3X3 finalMatrix)

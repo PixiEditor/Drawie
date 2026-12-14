@@ -19,24 +19,24 @@ namespace Drawie.Skia
     {
         private IVulkanRenderApi? vulkanRenderApi;
 
-        public GRContext? SkiaGraphicsContext
+        public SKGraphiteContext? GrContext
         {
-            get => _grContext;
+            get => _graphiteContext;
             private set
             {
-                if (_grContext != null)
+                if (_graphiteContext != null)
                 {
                     throw new GrContextAlreadyInitializedException();
                 }
 
-                _grContext = value;
+                _graphiteContext = value;
             }
         }
 
         public IGraphicsDevice GraphicsDevice { get; private set; }
 
         public IPathEffectImplementation PathEffectImplementation { get; set; }
-        public bool IsHardwareAccelerated => SkiaGraphicsContext != null;
+        public bool IsHardwareAccelerated => GrContext != null;
 
         public IRenderingDispatcher RenderingDispatcher { get; set; }
 
@@ -60,10 +60,11 @@ namespace Drawie.Skia
         public IPictureImplementation PictureImplementation { get; }
         public IBlenderImplementation BlenderImplementation { get; }
         public IMeshImplementation MeshImplementation { get; }
-        
-        public event Action AfterFlush;
 
-        private GRContext _grContext;
+        public event Action AfterFlush;
+        public event Action BeforeFlush;
+
+        private SKGraphiteContext _graphiteContext;
 
         public SkiaDrawingBackend()
         {
@@ -127,7 +128,8 @@ namespace Drawie.Skia
             SkiaCanvasImplementation canvasImpl =
                 new SkiaCanvasImplementation(paintImpl, imgImpl, bitmapImpl, pathImpl, fontImpl, meshImplementation);
 
-            SurfaceImplementation = new SkiaSurfaceImplementation(this, SkiaGraphicsContext, SurfaceOrigin.BottomLeft,
+            SurfaceImplementation = new SkiaSurfaceImplementation(this, 
+                SurfaceOrigin.BottomLeft,
                 pixmapImpl, canvasImpl, paintImpl);
 
             canvasImpl.SetSurfaceImplementation(SurfaceImplementation);
@@ -153,7 +155,7 @@ namespace Drawie.Skia
             {
                 SetupVulkan(vulkanRenderApi.VulkanContext);
             }
-            else if (renderApi is IOpenGlRenderApi openGlRenderApi)
+            /*else if (renderApi is IOpenGlRenderApi openGlRenderApi)
             {
                 if (openGlRenderApi.OpenGlContext.IsGlViaAngle)
                 {
@@ -167,42 +169,42 @@ namespace Drawie.Skia
             else if (renderApi is IWebGlRenderApi webGlRenderApi)
             {
                 SetupWebGl(webGlRenderApi.WebGlContext);
-            }
+            }*/
             else
             {
                 throw new UnsupportedRenderApiException(renderApi);
             }
         }
 
-        private void SetupOpenGl(IOpenGlContext openGlContext)
+        /*private void SetupOpenGl(IOpenGlContext openGlContext)
         {
             GRGlInterface glInterface = GRGlInterface.CreateOpenGl(openGlContext.GetGlInterface);
-            SkiaGraphicsContext = GRContext.CreateGl(glInterface);
-            SurfaceImplementation.GrContext = SkiaGraphicsContext;
-        }
+            GrContext = GRContext.CreateGl(glInterface);
+            SurfaceImplementation.GrContext = GrContext;
+        }*/
 
-        private void SetupAngleOpenGl(IOpenGlContext openGlContext)
+        /*private void SetupAngleOpenGl(IOpenGlContext openGlContext)
         {
             GRGlInterface glInterface = GRGlInterface.Create(openGlContext.GetGlInterface);
-            SkiaGraphicsContext =
+            GrContext =
                 GRContext.CreateGl(glInterface, new GRContextOptions() { AvoidStencilBuffers = true });
-            SurfaceImplementation.GrContext = SkiaGraphicsContext;
-        }
+            SurfaceImplementation.GrContext = GrContext;
+        }*/
 
-        private void SetupWebGl(IWebGlContext webGlContext)
+        /*private void SetupWebGl(IWebGlContext webGlContext)
         {
             try
             {
                 GRGlInterface glInterface = GRGlInterface.CreateWebGl(webGlContext.GetGlInterface);
-                SkiaGraphicsContext = GRContext.CreateGl(glInterface);
-                SurfaceImplementation.GrContext = SkiaGraphicsContext;
+                GrContext = GRContext.CreateGl(glInterface);
+                SurfaceImplementation.GrContext = GrContext;
             }
             catch (Exception e)
             {
                 Console.WriteLine(e);
                 throw;
             }
-        }
+        }*/
 
         public DrawingSurface? CreateRenderSurface(VecI size, ITexture renderTexture, SurfaceOrigin surfaceOrigin)
         {
@@ -220,7 +222,7 @@ namespace Drawie.Skia
 
         private void SetupVulkan(IVulkanContext vulkanContext)
         {
-            var vkBackendContext = new GRVkBackendContext()
+            var vkBackendContext = new SKGraphiteVkBackendContext()
             {
                 VkDevice = vulkanContext.LogicalDeviceHandle,
                 VkInstance = vulkanContext.InstanceHandle,
@@ -230,19 +232,20 @@ namespace Drawie.Skia
                 GetProcedureAddress = vulkanContext.GetProcedureAddress,
             };
 
-            SkiaGraphicsContext = GRContext.CreateVulkan(vkBackendContext);
-            SurfaceImplementation.GrContext = SkiaGraphicsContext;
+            GrContext = SKGraphiteContext.CreateVulkan(vkBackendContext);
+            SurfaceImplementation.GrContext = GrContext;
         }
 
         public void Flush()
         {
-            SkiaGraphicsContext?.Flush();
+            BeforeFlush?.Invoke();
+            GrContext?.Submit();
             AfterFlush?.Invoke();
         }
 
         public void ResetContext()
         {
-            SkiaGraphicsContext?.ResetContext();
+            //GrContext?.ResetContext();
         }
 
         public override string ToString()
@@ -259,14 +262,7 @@ namespace Drawie.Skia
             DisposeImpl<SKPixmap>(PixmapImplementation as SkiaPixmapImplementation);
             DisposeImpl<SKSurface>(SurfaceImplementation);
 
-            if (_grContext is IAsyncDisposable grContextAsyncDisposable)
-            {
-                await grContextAsyncDisposable.DisposeAsync();
-            }
-            else
-            {
-                _grContext.Dispose();
-            }
+            _graphiteContext.Dispose();
         }
 
         public int GetNativeInstancesTotalCount()
