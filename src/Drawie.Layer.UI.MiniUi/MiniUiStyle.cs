@@ -30,21 +30,11 @@ public class MiniUiStyle
     public float Padding { get; set; } = 4;
     public float Spacing { get; set; } = 8;
     public float Rounding { get; set; } = 2;
-    public Font Font => CreateFont();
+    public FontData Font => CreateFont();
     public float StrokeThickness { get; set; } = 1.5f;
 
-    private static Font cachedFont;
-
-    private Font CreateFont()
+    private FontData CreateFont()
     {
-        if (cachedFont == null || cachedFont.Size != FontSize || cachedFont.Family.Name != FontFamily.Name)
-        {
-            cachedFont?.Dispose();
-            var font = Font.FromFontFamily(FontFamily);
-            font.Size = FontSize;
-            cachedFont =  font;
-        }
-
-        return cachedFont;
+        return new FontData(FontFamily);
     }
 }

@@ -120,7 +120,7 @@ public class ShaderCompiler
             {
                 foreach (var field in fields)
                 {
-                    if (field.Binding == null)
+                    if (field.Bindings == null)
                         continue;
 
                     shaderVar.Fields.Add(
@@ -154,7 +154,7 @@ public class ShaderCompiler
         SlangVar variable,
         string name)
     {
-        var binding = variable.Binding;
+        var binding = variable.Bindings.FirstOrDefault();
 
         return new PropertyLayout
         {

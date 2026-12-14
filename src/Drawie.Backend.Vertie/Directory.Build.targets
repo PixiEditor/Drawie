@@ -11,7 +11,7 @@
 
     <UsingTask
             TaskName="Drawie.ShaderCompiler.ShaderCompilerTask"
-            AssemblyFile="$(MSBuildThisFileDirectory)..\Drawie.ShaderCompiler\bin\$(Configuration)\net10.0\Drawie.ShaderCompiler.dll"/>
+            AssemblyFile="$(MSBuildThisFileDirectory)..\Drawie.ShaderCompiler\bin\$(Configuration)\net11.0\Drawie.ShaderCompiler.dll"/>
 
     <Target
             Name="CompileDrawieShaders"

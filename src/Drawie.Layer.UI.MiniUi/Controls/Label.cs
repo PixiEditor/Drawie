@@ -14,32 +14,29 @@ public static class Label
         if (ctx == null)
             throw new MiniUiMissingContextException();
 
-        RichText rt = new RichText(text)
-        {
-            Fill = true,
-            FillPaintable = MiniUiStyle.Active.Foreground
-        };
+        FontData font = MiniUiStyle.Active.Font;
+        RichText rt = new RichText(new[]
+            { new TextInline(text, font) { Fill = true, FillPaintable = MiniUiStyle.Active.Foreground } });
 
-        Font font = MiniUiStyle.Active.Font;
         using Paint paint = new Paint
         {
             Paintable = MiniUiStyle.Active.Foreground
         };
 
-        VecF size = CalculateBounds(rt, font);
+        VecF size = CalculateBounds(rt);
 
         RectD bounds = new RectD(new VecD(ctx.CurrentPosition.X, ctx.CurrentPosition.Y), (VecD)size);
 
         if (ctx.Framebuffer != null)
         {
-            rt.Paint(ctx.Framebuffer.Canvas, bounds.Pos + new VecD(0, size.Y), font, paint, null);
+            rt.Paint(ctx.Framebuffer.Canvas, bounds.Pos + new VecD(0, size.Y),  paint, null);
         }
 
         Panel.Advance(bounds);
     }
 
-    private static VecF CalculateBounds(RichText label, Font? font)
+    private static VecF CalculateBounds(RichText label)
     {
-        return (VecF)label.MeasureBounds(font).Size;
+        return (VecF)label.MeasureBounds().Size;
     }
 }

@@ -14,11 +14,10 @@ public static class Button
 
         if (ctx == null) throw new MiniUiMissingContextException();
 
-        RichText rt = new RichText(label);
-        rt.Fill = true;
-        Font font = MiniUiStyle.Active.Font;
+        FontData font = MiniUiStyle.Active.Font;
+        RichText rt = new RichText(new []{ new TextInline(label, font) { Fill = true, FillPaintable = MiniUiStyle.Active.Foreground } });
         
-        VecF bounds = CalculateBounds(rt, font);
+        VecF bounds = CalculateBounds(rt);
         
         using Paint btnPaint = new Paint();
 
@@ -31,7 +30,6 @@ public static class Button
         OutlinedRectangle.Draw(btnBounds, btnPaint.Paintable, hitTest ? MiniUiStyle.Active.BorderHigh : MiniUiStyle.Active.BorderMid);
         
         btnPaint.Paintable = MiniUiStyle.Active.Foreground;
-        rt.FillPaintable = MiniUiStyle.Active.Foreground;
 
         bool justPressed = !ctx.LastState.PressedPointerButtons[PointerButton.Left] &&
                            ctx.InputController.PrimaryPointer.IsButtonPressed(PointerButton.Left);
@@ -43,15 +41,15 @@ public static class Button
 
         if (ctx.Framebuffer != null)
         {
-            rt.Paint(ctx.Framebuffer?.Canvas, drawBounds.Pos, font, btnPaint, null);
+            rt.Paint(ctx.Framebuffer?.Canvas, drawBounds.Pos, btnPaint, null);
         }
 
         Panel.Advance(btnBounds);
         return hitTest && justPressed;
     }
 
-    private static VecF CalculateBounds(RichText label, Font? font)
+    private static VecF CalculateBounds(RichText label)
     {
-        return (VecF)label.MeasureBounds(font).Size;
+        return (VecF)label.MeasureBounds().Size;
     }
 }
